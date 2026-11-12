@@ -6,44 +6,60 @@ const platINP = document.getElementById('game-platform');
 const cancel = document.getElementById('btn-cancel-form');
 const tbody = document.getElementById('table-games-body');
 const submitbtn = document.getElementById('submitbtn');
-const successT = document.getElementsByClassName('successT');
+const toast = document.querySelector('.successT');
 const APIpath = "../backend/api.php";
+let toastTimer;
+
+function showToast(message, isError = false){
+    if (!toast) return;
+
+    toast.textContent = message;
+    toast.classList.toggle('bg-red-500', isError);
+    toast.classList.toggle('bg-green-500', !isError);
+    toast.classList.remove('hidden');
+
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+}
 
 
 function isLoading(isLoading){
-    if(isLoading){
-        submitbtn.disabled = isLoading
-        submitbtn.textContent = "Saving..."
-    }
-    if(!isLoading){
-        submitbtn.disabled = isLoading
-        submitbtn.textContent = "Save"
-    }
+    submitbtn.disabled = isLoading;
+    submitbtn.textContent = isLoading ? "Saving..." : "Save";
 }
 
 
 class API{
     get(){
         fetch(APIpath)
-        .then(res => res.json())
+        .then(res => {
+            if (!res.ok) throw new Error('Unable to load games.');
+            return res.json();
+        })
         .then(games =>{
             tbody.innerHTML = '';
             games.forEach(game => {
-                tbody.insertAdjacentHTML("beforeend", `
-                    <tr>
-                        <td>${game.id}</td>
-                        <td>${game.name}</td>
-                        <td>${game.platform}</td>
-                        <td><button>EDIT</button><button>DELETE</button></td>
-                    </tr>
-                    `);
+                const row = document.createElement('tr');
+                [game.id, game.name, game.platform].forEach(value => {
+                    const cell = document.createElement('td');
+                    cell.textContent = value;
+                    row.appendChild(cell);
+                });
+
+                const actions = document.createElement('td');
+                actions.innerHTML = '<button>EDIT</button><button>DELETE</button>';
+                row.appendChild(actions);
+                tbody.appendChild(row);
             });
         })
+        .catch(error => {
+            console.error(error);
+            showToast(error.message || 'Unable to load games.', true);
+        });
     }
 
     post(){
-        setTimeout(() => {
-            fetch(APIpath, {
+        fetch(APIpath, {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({
@@ -51,22 +67,26 @@ class API{
                 platform: platINP.value
             })
         })
-        .then(res => res.json())
-        .then(result => console.log(result))
-        .catch(error => console.error(error))
+        .then(async res => {
+            const result = await res.json();
+            if (!res.ok) throw new Error(result.message || 'Unable to save the game.');
+            return result;
+        })
+        .then(() => {
+            form.reset();
+            this.get();
+            showToast('Game added successfully.');
+        })
+        .catch(error => {
+            console.error(error);
+            showToast(error.message || 'Unable to save the game.', true);
+        })
         .finally(()=>{
             isLoading(false);
-            this.get();
-            form.reset();
-            successT.ClassList.remove("hidden");
-            setTimeout(() => {
-                successT.ClassList.add("hidden")
-            }, 2000);
         });
-        }, 3000);
     }
 }
-APIobj = new API;
+const APIobj = new API();
 document.addEventListener("DOMContentLoaded",()=>{
     APIobj.get();
 })
