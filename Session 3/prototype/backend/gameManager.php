@@ -2,7 +2,7 @@
 
 require_once __DIR__ . '/game.php';
 
-class GameManager {
+class GamesManager {
     private string $JSONpath;
 
     public function __construct(string $JSONpath) {

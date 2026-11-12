@@ -5,10 +5,10 @@ header("Content-Type: application/json; charset=utf-8");
 require_once __DIR__ . '/gameManager.php';
 
 class GameController {
-    private GameManager $manager;
+    private GamesManager $manager;
 
     public function __construct() {
-        $this->manager = new GameManager(
+        $this->manager = new GamesManager(
             __DIR__ . '/data/games.json'
         );
     }
